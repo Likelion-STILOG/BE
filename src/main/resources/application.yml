@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: stilog-be
+  profiles:
+    default: local
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+
+app:
+  jwt:
+    access-token-minutes: 30
+    refresh-token-days: 14

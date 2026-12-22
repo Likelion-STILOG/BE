@@ -1,0 +1,14 @@
+# 노트북에서 개발할 때 쓰는 설정. DB 설치 없이 data 폴더에 파일로 저장된다.
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/stilog;MODE=MySQL
+    username: sa
+    password: ""
+  jpa:
+    show-sql: true
+
+app:
+  jwt:
+    secret: local-development-only-secret-key-do-not-use-in-production
+  cors:
+    allowed-origins: http://localhost:5173
