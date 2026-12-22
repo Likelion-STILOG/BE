@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,7 +33,7 @@ public class WorkTypeController {
         return workTypeService.getDefaults(userId);
     }
 
-    @Operation(summary = "내 커스텀 유형 목록", description = "기본 유형은 포함하지 않습니다.")
+    @Operation(summary = "내 커스텀 유형 목록", description = "기본 유형은 제외합니다. workCount가 0인 유형만 삭제할 수 있습니다.")
     @GetMapping
     public List<WorkTypeResponse> getAll(@LoginUserId Long userId) {
         return workTypeService.getAll(userId);
@@ -49,6 +50,14 @@ public class WorkTypeController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@LoginUserId Long userId, @PathVariable Long id) {
-        workTypeService.delete(userId, id);
+        workTypeService.delete(userId, Set.of(id));
+    }
+
+    @Operation(summary = "선택한 커스텀 유형 일괄 삭제",
+            description = "삭제 모드에서 저장할 때 한 번 호출합니다. 타인 또는 없는 유형은 404, 사용 중이면 409이며 전체가 유지됩니다.")
+    @PostMapping("/batch-delete")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteSelected(@LoginUserId Long userId, @Valid @RequestBody WorkTypeDeleteRequest request) {
+        workTypeService.delete(userId, request.ids());
     }
 }

@@ -291,6 +291,51 @@ class WorkApiTest {
         }
     }
 
+    private int addType(String owner, String name) throws Exception {
+        return idOf(json(post("/api/work-types"), owner, """
+                {"name":"%s"}
+                """.formatted(name)).andExpect(status().isCreated()));
+    }
+
+    private ResultActions deleteTypes(int... ids) throws Exception {
+        return json(post("/api/work-types/batch-delete"), token, """
+                {"ids":%s}
+                """.formatted(java.util.Arrays.toString(ids)));
+    }
+
+    @Test
+    void 사용하지_않는_유형을_한번에_삭제한다() throws Exception {
+        int first = addType(token, "일지");
+        int second = addType(token, "번역");
+        deleteTypes().andExpect(status().isBadRequest());
+        deleteTypes(first, second).andExpect(status().isNoContent());
+        send(get("/api/work-types"), token).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void 사용중인_유형이_포함되면_모두_유지하고_본인_작업만_집계한다() throws Exception {
+        int free = addType(token, "일지");
+        int used = addType(token, "번역");
+        String other = signup("other@email.com");
+        addType(other, "번역");
+        for (String owner : new String[]{token, token, other}) {
+            json(post("/api/works"), owner, WORK.replace("과제", "번역")).andExpect(status().isCreated());
+        }
+        deleteTypes(free, used).andExpect(status().isConflict());
+        send(get("/api/work-types"), token).andExpect(jsonPath("$[0].workCount").value(0))
+                .andExpect(jsonPath("$[1].workCount").value(2));
+    }
+
+    @Test
+    void 타인의_유형이_섞이면_내_유형도_삭제하지_않는다() throws Exception {
+        int mine = addType(token, "일지");
+        String other = signup("other@email.com");
+        int theirs = addType(other, "번역");
+        deleteTypes(mine, theirs).andExpect(status().isNotFound());
+        send(get("/api/work-types"), token).andExpect(jsonPath("$[0].id").value(mine));
+        send(get("/api/work-types"), other).andExpect(jsonPath("$[0].id").value(theirs));
+    }
+
     private String signup(String email) throws Exception {
         String body = json(post("/api/auth/signup"), null, """
                 {"name":"김스틸","email":"%s","password":"stilog123!","consents":{"terms":true,"privacy":true}}
