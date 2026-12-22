@@ -55,7 +55,8 @@ class MemberApiTest {
         json(patch("/api/users/me"), token, "{\"nickname\":\" 스틸 \",\"job\":\"DEVELOPER\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nickname").value("스틸"))
-                .andExpect(jsonPath("$.job").value("DEVELOPER"));
+                .andExpect(jsonPath("$.job").value("DEVELOPER"))
+                .andExpect(jsonPath("$.onboarded").value(true));
 
         login("me@email.com")
                 .andExpect(status().isOk())
@@ -74,7 +75,7 @@ class MemberApiTest {
     void 커스텀_유형을_추가하고_삭제한다() throws Exception {
         int id = JsonPath.<Integer>read(bodyOf(addType(token, "문서화").andExpect(status().isCreated())), "$.id");
         addType(token, "문서화").andExpect(status().isConflict());
-        addType(token, "기능 개발").andExpect(status().isConflict());
+        addType(token, "문서 작성").andExpect(status().isConflict());
 
         String other = signup("other@email.com");
         send(delete("/api/work-types/" + id), other).andExpect(status().isNotFound());

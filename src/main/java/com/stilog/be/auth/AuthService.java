@@ -43,6 +43,11 @@ public class AuthService {
         this.refreshTokenLifetime = Duration.ofDays(refreshTokenDays);
     }
 
+    @Transactional(readOnly = true)
+    public EmailCheckResponse checkEmail(String email) {
+        return new EmailCheckResponse(!userRepository.existsByEmail(normalize(email)));
+    }
+
     @Transactional
     public TokenResponse signup(SignupRequest request) {
         String email = normalize(request.email());

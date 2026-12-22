@@ -8,12 +8,13 @@ public record UserResponse(
         String email,
         String nickname,
         Job job,
-        String avatarUrl
+        String avatarUrl,
+        boolean onboarded
 ) {
 
     public static UserResponse from(User user) {
         return new UserResponse(user.getId(), user.getName(), user.getEmail(),
-                user.getNickname(), user.getJob(), toFullUrl(user.getAvatarUrl()));
+                user.getNickname(), user.getJob(), toFullUrl(user.getAvatarUrl()), user.isOnboarded());
     }
 
     /** DB에는 경로만 저장하고, 응답할 때 서버 주소를 붙인다. */
