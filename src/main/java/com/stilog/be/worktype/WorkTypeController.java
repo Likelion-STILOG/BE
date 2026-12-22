@@ -26,6 +26,12 @@ public class WorkTypeController {
         this.workTypeService = workTypeService;
     }
 
+    @Operation(summary = "직군별 기본 유형 목록", description = "내 직군이 맨 앞에 옵니다. 나머지는 '작업 더보기'에 사용합니다.")
+    @GetMapping("/defaults")
+    public List<DefaultWorkTypeGroup> getDefaults(@LoginUserId Long userId) {
+        return workTypeService.getDefaults(userId);
+    }
+
     @Operation(summary = "내 커스텀 유형 목록", description = "기본 유형은 포함하지 않습니다.")
     @GetMapping
     public List<WorkTypeResponse> getAll(@LoginUserId Long userId) {
@@ -39,7 +45,7 @@ public class WorkTypeController {
         return workTypeService.create(userId, request);
     }
 
-    @Operation(summary = "커스텀 유형 삭제", description = "이미 등록한 작업의 유형은 바뀌지 않습니다.")
+    @Operation(summary = "커스텀 유형 삭제", description = "이 유형을 쓰는 작업이 있으면 409를 돌려줍니다.")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@LoginUserId Long userId, @PathVariable Long id) {

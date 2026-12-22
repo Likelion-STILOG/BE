@@ -20,7 +20,10 @@ Swagger: http://localhost:8080/swagger-ui/index.html
 - `auth`: 회원가입, 로그인, 토큰
 - `user`: 회원, 프로필, 탈퇴
 - `avatar`: 프로필 사진 (DB에 저장)
-- `worktype`: 커스텀 작업 유형
+- `worktype`: 직군별 기본 유형, 커스텀 작업 유형
+- `work`: 작업 목록, 등록, 상세
+- `checkpoint`: 체크포인트
+- `link`: 작업에 연결한 링크
 - `global`: 공통 설정, 에러 처리, 보안
 
 ## 공통 규칙

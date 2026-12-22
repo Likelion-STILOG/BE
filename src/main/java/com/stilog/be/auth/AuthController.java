@@ -23,6 +23,12 @@ public class AuthController {
         this.authService = authService;
     }
 
+    @Operation(summary = "이메일 중복 검사", description = "available이 true면 가입할 수 있는 이메일입니다.")
+    @PostMapping("/check-email")
+    public EmailCheckResponse checkEmail(@Valid @RequestBody EmailCheckRequest request) {
+        return authService.checkEmail(request.email());
+    }
+
     @Operation(summary = "회원가입", description = "가입하면 바로 로그인된 토큰을 돌려줍니다.")
     @PostMapping("/signup")
     @ResponseStatus(HttpStatus.CREATED)

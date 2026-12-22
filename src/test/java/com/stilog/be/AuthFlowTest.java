@@ -67,6 +67,16 @@ class AuthFlowTest {
     }
 
     @Test
+    void 이메일_중복을_미리_확인한다() throws Exception {
+        signup("a@email.com", PASSWORD, true);
+        postJson("/api/auth/check-email", "{\"email\":\"A@email.com\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(false));
+        postJson("/api/auth/check-email", "{\"email\":\"b@email.com\"}")
+                .andExpect(jsonPath("$.available").value(true));
+    }
+
+    @Test
     void 비밀번호_규칙이나_약관_동의를_어기면_400() throws Exception {
         signup("a@email.com", "onlyletters", true).andExpect(status().isBadRequest());
         signup("a@email.com", PASSWORD, false)
