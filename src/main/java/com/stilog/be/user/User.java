@@ -70,6 +70,16 @@ public class User {
         return nickname != null && job != null;
     }
 
+    public void updateProfile(String nickname, Job job) {
+        this.nickname = nickname;
+        this.job = job;
+    }
+
+    /** null이면 기본 이미지를 사용한다. */
+    public void changeAvatar(String avatarUrl) {
+        this.avatarUrl = avatarUrl;
+    }
+
     public Long getId() {
         return id;
     }
