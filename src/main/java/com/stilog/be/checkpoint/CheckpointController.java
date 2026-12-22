@@ -4,6 +4,8 @@ import com.stilog.be.global.page.PageResponse;
 import com.stilog.be.global.security.LoginUserId;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Parameter;
+import org.springframework.web.bind.annotation.RequestHeader;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,12 +35,15 @@ public class CheckpointController {
         return checkpointService.getHistory(userId, workId, page, size);
     }
 
-    @Operation(summary = "체크포인트 저장", description = "모든 항목은 선택이지만 하나는 있어야 합니다.")
+    @Operation(summary = "체크포인트 저장", description = "모든 항목 중 하나 이상 입력해 주세요. 동일 키와 본문은 기존 리소스를 반환합니다(201). 본문이 다르면 409입니다.")
     @PostMapping("/api/works/{workId}/checkpoints")
     @ResponseStatus(HttpStatus.CREATED)
     public CheckpointResponse create(@LoginUserId Long userId, @PathVariable Long workId,
-                                     @Valid @RequestBody CheckpointCreateRequest request) {
-        return checkpointService.create(userId, workId, request);
+
+            @Parameter(description = "새 저장마다 고유 키(영문, 숫자, . _ : - 조합 1~128자)를 만들고 재시도에는 같은 키를 사용합니다. 생략하면 중복 방지 없음.", example = "save-123")
+            @RequestHeader(value = "Idempotency-Key", required = false) String key,
+            @Valid @RequestBody CheckpointCreateRequest request) {
+        return checkpointService.create(userId, workId, key, request);
     }
 
     @Operation(summary = "체크포인트 상세", description = "기록하지 않은 항목은 null입니다.")

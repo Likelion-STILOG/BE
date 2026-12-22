@@ -24,6 +24,12 @@ public class UserService {
                 .orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
     }
 
+    @Transactional
+    public User lockUser(Long userId) {
+        return userRepository.lockUser(userId)
+                .orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
+    }
+
     @Transactional(readOnly = true)
     public UserResponse getMe(Long userId) {
         return UserResponse.from(getUser(userId));

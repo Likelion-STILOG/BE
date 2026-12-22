@@ -1,7 +1,11 @@
 package com.stilog.be.work;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 
+@Schema(example = """
+        {"id":1,"name":"발표 준비","type":"과제","goal":"초안 완성","lastCheckpointAt":null,"lastProgress":null,"next":null}
+        """)
 public record WorkSummary(
         Long id,
         String name,

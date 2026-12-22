@@ -4,6 +4,8 @@ import com.stilog.be.global.page.PageResponse;
 import com.stilog.be.global.security.LoginUserId;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Parameter;
+import org.springframework.web.bind.annotation.RequestHeader;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -47,10 +49,13 @@ public class WorkController {
         return workService.getDetail(userId, workId);
     }
 
-    @Operation(summary = "작업 등록", description = "links는 생략할 수 있고, 넣으면 '작업' 분류로 저장됩니다.")
+    @Operation(summary = "작업 등록", description = "기본 유형이나 내 커스텀 유형만 가능합니다. links는 선택이며 작업 분류로 저장됩니다. 동일 키와 본문은 기존 리소스를 반환합니다(201). 본문이 다르면 409입니다.")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public WorkSummary create(@LoginUserId Long userId, @Valid @RequestBody WorkCreateRequest request) {
-        return workService.create(userId, request);
+    public WorkSummary create(@LoginUserId Long userId,
+            @Parameter(description = "새 저장마다 고유 키(영문, 숫자, . _ : - 조합 1~128자)를 만들고 재시도에는 같은 키를 사용합니다. 생략하면 중복 방지 없음.", example = "save-123")
+            @RequestHeader(value = "Idempotency-Key", required = false) String key,
+            @Valid @RequestBody WorkCreateRequest request) {
+        return workService.create(userId, key, request);
     }
 }

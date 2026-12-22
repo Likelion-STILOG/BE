@@ -1,5 +1,7 @@
 package com.stilog.be.work;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -9,6 +11,12 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface WorkRepository extends JpaRepository<Work, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select w from Work w where w.id = :id and w.user.id = :userId")
+    Optional<Work> lockOwned(Long id, Long userId);
+
+    Optional<Work> findByUserIdAndCreationKeyKeyHash(Long userId, String keyHash);
 
     @Query(value = "select w from Work w where w.user.id = :userId order by w.lastActivityAt desc, w.id desc",
             countQuery = "select count(w) from Work w where w.user.id = :userId")

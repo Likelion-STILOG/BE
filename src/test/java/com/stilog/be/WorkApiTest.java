@@ -10,6 +10,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import org.springframework.test.context.transaction.TestTransaction;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -200,6 +205,90 @@ class WorkApiTest {
                 .andExpect(jsonPath("$[0].types[0]").value("과제"));
         json(post("/api/work-types"), token, "{\"name\":\"과제\"}").andExpect(status().isConflict());
         json(post("/api/work-types"), token, "{\"name\":\"버그 수정\"}").andExpect(status().isConflict());
+    }
+
+    private static final String WORK = """
+            {"name":"작업","type":"과제","goal":"목표"}
+            """;
+
+    @Test
+    void 작업_재시도는_계정별로_한번만_저장한다() throws Exception {
+        String url = "/api/works";
+        int id = idOf(json(post(url).header("Idempotency-Key", "same"), token, WORK));
+        json(post(url).header("Idempotency-Key", "same"), token, WORK)
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(id));
+        json(post(url).header("Idempotency-Key", "same"), token, WORK.replace("목표", "변경"))
+                .andExpect(status().isConflict());
+        json(post(url).header("Idempotency-Key", "bad key"), token, WORK)
+                .andExpect(status().isBadRequest());
+        json(post(url).header("Idempotency-Key", "same"), signup("other@email.com"), WORK)
+                .andExpect(status().isCreated());
+        send(get(url), token).andExpect(jsonPath("$.items.length()").value(1));
+    }
+
+    @Test
+    void 체크포인트_재시도는_작업별로_한번만_저장한다() throws Exception {
+        String url = "/api/works/" + createWork("첫 작업") + "/checkpoints";
+        String body = """
+                {"kind":"QUICK","progress":"초안"}
+                """;
+        int id = idOf(json(post(url).header("Idempotency-Key", "save"), token, body));
+        json(post(url).header("Idempotency-Key", "save"), token, body)
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(id));
+        json(post(url).header("Idempotency-Key", "save"), token, body.replace("초안", "완료"))
+                .andExpect(status().isConflict());
+        send(get(url), token).andExpect(jsonPath("$.items.length()").value(1));
+        json(post("/api/works/" + createWork("두번째") + "/checkpoints")
+                .header("Idempotency-Key", "save"), token, body).andExpect(status().isCreated());
+    }
+
+    @Test
+    void 다른_사용자의_커스텀_유형은_거절한다() throws Exception {
+        json(post("/api/work-types"), signup("other@email.com"), """
+                {"name":"내 유형"}
+                """).andExpect(status().isCreated());
+        json(post("/api/works"), token, WORK.replace("과제", "내 유형"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void 동시에_같은_요청이_와도_하나만_생성한다() throws Exception {
+        TestTransaction.flagForCommit();
+        TestTransaction.end();
+        try {
+            int workId = concurrentPost("/api/works", WORK);
+            String url = "/api/works/" + workId + "/checkpoints";
+            concurrentPost(url, """
+                    {"kind":"QUICK","progress":"초안"}
+                    """);
+            for (String path : new String[]{"/api/works", url}) {
+                mvc.perform(get(path).header("Authorization", "Bearer " + token))
+                        .andExpect(jsonPath("$.totalCount").value(1));
+            }
+        } finally {
+            mvc.perform(delete("/api/users/me").header("Authorization", "Bearer " + token))
+                    .andExpect(status().isNoContent());
+        }
+    }
+
+    private int concurrentPost(String url, String body) throws Exception {
+        var pool = Executors.newFixedThreadPool(2);
+        var start = new CyclicBarrier(2);
+        Callable<Integer> save = () -> {
+            start.await(5, TimeUnit.SECONDS);
+            return idOf(mvc.perform(post(url).header("Authorization", "Bearer " + token)
+                    .header("Idempotency-Key", "concurrent").contentType(MediaType.APPLICATION_JSON)
+                    .content(body)).andExpect(status().isCreated()));
+        };
+        try {
+            var first = pool.submit(save);
+            var second = pool.submit(save);
+            int id = first.get(10, TimeUnit.SECONDS);
+            org.junit.jupiter.api.Assertions.assertEquals(id, second.get(10, TimeUnit.SECONDS));
+            return id;
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     private String signup(String email) throws Exception {

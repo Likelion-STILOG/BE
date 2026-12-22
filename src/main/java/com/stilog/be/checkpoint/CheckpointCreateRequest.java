@@ -1,9 +1,13 @@
 package com.stilog.be.checkpoint;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /** 모든 항목은 선택이지만, 전부 비어 있으면 저장하지 않는다. */
+@Schema(example = """
+        {"kind":"QUICK","progress":"목차 작성"}
+        """)
 public record CheckpointCreateRequest(
         @NotNull(message = "기록 깊이를 선택해 주세요.")
         CheckpointKind kind,

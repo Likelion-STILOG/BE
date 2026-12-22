@@ -25,6 +25,13 @@ public class WorkTypeService {
     }
 
     @Transactional(readOnly = true)
+    public void validateType(Long userId, String name) {
+        if (!DefaultWorkTypes.contains(name) && workTypeRepository.countByUserIdAndName(userId, name) == 0) {
+            throw new ApiException(ErrorCode.INVALID_WORK_TYPE);
+        }
+    }
+
+    @Transactional(readOnly = true)
     public List<DefaultWorkTypeGroup> getDefaults(Long userId) {
         return DefaultWorkTypes.groups(userService.getUser(userId).getJob());
     }

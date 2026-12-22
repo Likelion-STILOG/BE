@@ -9,16 +9,30 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import com.stilog.be.global.CreationKey;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Table;
 import java.time.Instant;
 
 @Entity
-@Table(name = "works")
+@Table(name = "works", uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "request_key"}))
 public class Work {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Embedded
+    private CreationKey creationKey;
+
+    void setCreationKey(CreationKey creationKey) {
+        this.creationKey = creationKey;
+    }
+
+    CreationKey getCreationKey() {
+        return creationKey;
+    }
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
