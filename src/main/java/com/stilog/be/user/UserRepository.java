@@ -12,6 +12,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("select u from User u where u.id = :id")
     Optional<User> lockUser(Long id);
 
+    Optional<User> findBySocialId(String socialId);
+
     boolean existsByEmail(String email);
 
     Optional<User> findByEmail(String email);

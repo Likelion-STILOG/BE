@@ -25,17 +25,19 @@ public class AuthService {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
+    private final SocialTickets tickets;
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
     private final Duration refreshTokenLifetime;
 
-    public AuthService(UserRepository userRepository,
+    public AuthService(UserRepository userRepository, SocialTickets tickets,
                        RefreshTokenRepository refreshTokenRepository,
                        PasswordEncoder passwordEncoder,
                        JwtProvider jwtProvider,
                        @Value("${app.jwt.refresh-token-days}") long refreshTokenDays) {
+        this.tickets = tickets;
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
@@ -68,7 +70,7 @@ public class AuthService {
     @Transactional
     public TokenResponse login(LoginRequest request) {
         User user = userRepository.findByEmail(normalize(request.email()))
-                .filter(found -> passwordEncoder.matches(request.password(), found.getPassword()))
+                .filter(found -> !found.isSocial() && passwordEncoder.matches(request.password(), found.getPassword()))
                 .orElseThrow(() -> new ApiException(ErrorCode.LOGIN_FAILED));
         return issueTokens(user);
     }
@@ -91,7 +93,31 @@ public class AuthService {
         refreshTokenRepository.deleteByTokenHash(hash(refreshToken));
     }
 
-    private TokenResponse issueTokens(User user) {
+    @Transactional
+    SocialController.Result socialLogin(SocialClient.Profile profile) {
+        var existing = userRepository.findBySocialId(profile.identity());
+        if (existing.isPresent()) {
+            return new SocialController.Result(false, issueTokens(existing.get()), null, null, null);
+        }
+        String token = tickets.generate();
+        tickets.save("signup:" + token, profile.identity());
+        return new SocialController.Result(true, null, token, profile.name(), profile.email());
+    }
+
+    @Transactional
+    TokenResponse socialSignup(SocialController.Registration body) {
+        String identity = tickets.consume("signup:" + body.signupToken());
+        String email = normalize(body.email());
+        if (userRepository.existsByEmail(email)) throw new ApiException(ErrorCode.EMAIL_DUPLICATED);
+        try {
+            User user = User.social(identity, email, body.name().trim());
+            return issueTokens(userRepository.saveAndFlush(user));
+        } catch (DataIntegrityViolationException ex) {
+            throw new ApiException(ErrorCode.SOCIAL_DUPLICATED);
+        }
+    }
+
+    TokenResponse issueTokens(User user) {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         String refreshToken = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
@@ -104,7 +130,7 @@ public class AuthService {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 
-    private static String hash(String token) {
+    static String hash(String token) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
