@@ -6,6 +6,7 @@ import com.stilog.be.user.User;
 import com.stilog.be.user.UserService;
 import com.stilog.be.work.WorkRepository;
 import java.util.List;
+import java.util.Set;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,9 +39,7 @@ public class WorkTypeService {
 
     @Transactional(readOnly = true)
     public List<WorkTypeResponse> getAll(Long userId) {
-        return workTypeRepository.findAllByUserId(userId).stream()
-                .map(WorkTypeResponse::from)
-                .toList();
+        return workTypeRepository.findWithUsage(userId);
     }
 
     @Transactional
@@ -59,12 +58,17 @@ public class WorkTypeService {
     }
 
     @Transactional
-    public void delete(Long userId, Long id) {
-        WorkType workType = workTypeRepository.findByIdAndUserId(id, userId)
-                .orElseThrow(() -> new ApiException(ErrorCode.WORK_TYPE_NOT_FOUND));
-        if (workRepository.countByUserIdAndType(userId, workType.getName()) > 0) {
+    public void delete(Long userId, Set<Long> ids) {
+        // 작업 생성과 같은 회원 행을 잠가 사용 여부 검사 도중 새 작업이 연결되지 않게 한다.
+        userService.lockUser(userId);
+        List<WorkType> types = workTypeRepository.findByUserIdAndIdIn(userId, ids);
+        if (types.size() != ids.size()) {
+            throw new ApiException(ErrorCode.WORK_TYPE_NOT_FOUND);
+        }
+        List<String> names = types.stream().map(WorkType::getName).toList();
+        if (workRepository.countByUserIdAndTypeIn(userId, names) > 0) {
             throw new ApiException(ErrorCode.WORK_TYPE_IN_USE);
         }
-        workTypeRepository.delete(workType);
+        workTypeRepository.deleteAll(types);
     }
 }

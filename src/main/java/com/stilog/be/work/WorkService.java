@@ -80,7 +80,7 @@ public class WorkService {
     public WorkSummary create(Long userId, String key, WorkCreateRequest request) {
         CreationKey stamp = CreationKey.of(key, request);
         // 부모 행을 먼저 잠가 동시에 도착한 재시도도 첫 저장이 끝난 뒤 조회한다.
-        User user = stamp == null ? userService.getUser(userId) : userService.lockUser(userId);
+        User user = userService.lockUser(userId);
         if (stamp != null) {
             var existing = workRepository.findByUserIdAndCreationKeyKeyHash(userId, stamp.keyHash());
             if (existing.isPresent()) {

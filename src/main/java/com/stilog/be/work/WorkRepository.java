@@ -25,8 +25,8 @@ public interface WorkRepository extends JpaRepository<Work, Long> {
     @Query("select w from Work w where w.id = :id and w.user.id = :userId")
     Optional<Work> findByIdAndUserId(@Param("id") Long id, @Param("userId") Long userId);
 
-    @Query("select count(w) from Work w where w.user.id = :userId and w.type = :type")
-    long countByUserIdAndType(@Param("userId") Long userId, @Param("type") String type);
+    @Query("select count(w) from Work w where w.user.id = :userId and w.type in :types")
+    long countByUserIdAndTypeIn(@Param("userId") Long userId, @Param("types") java.util.List<String> types);
 
     @Modifying
     @Query("delete from Work w where w.user.id = :userId")
