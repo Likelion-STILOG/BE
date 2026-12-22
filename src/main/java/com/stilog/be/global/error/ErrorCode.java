@@ -9,6 +9,11 @@ public enum ErrorCode {
     LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다."),
     INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "로그인이 만료되었습니다. 다시 로그인해 주세요."),
     EMAIL_DUPLICATED(HttpStatus.CONFLICT, "이미 가입된 이메일입니다."),
+    WORK_TYPE_DUPLICATED(HttpStatus.CONFLICT, "이미 있는 작업 유형입니다."),
+    WORK_TYPE_NOT_FOUND(HttpStatus.NOT_FOUND, "작업 유형을 찾을 수 없습니다."),
+    INVALID_IMAGE(HttpStatus.BAD_REQUEST, "JPG 또는 PNG 이미지를 선택해 주세요."),
+    IMAGE_TOO_LARGE(HttpStatus.valueOf(413), "이미지는 5MB 이하여야 합니다."),
+    AVATAR_NOT_FOUND(HttpStatus.NOT_FOUND, "이미지를 찾을 수 없습니다."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "잠시 후 다시 시도해 주세요.");
 
     private final HttpStatus status;

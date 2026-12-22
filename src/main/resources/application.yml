@@ -7,10 +7,17 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: update
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 server:
   port: ${PORT:8080}
   forward-headers-strategy: framework
+  tomcat:
+    # 제한을 넘은 파일도 끝까지 받아야 413 응답이 프론트에 전달된다.
+    max-swallow-size: 20MB
 
 app:
   jwt:

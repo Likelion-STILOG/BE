@@ -18,7 +18,9 @@ Swagger: http://localhost:8080/swagger-ui/index.html
 ## 폴더
 
 - `auth`: 회원가입, 로그인, 토큰
-- `user`: 회원, 프로필
+- `user`: 회원, 프로필, 탈퇴
+- `avatar`: 프로필 사진 (DB에 저장)
+- `worktype`: 커스텀 작업 유형
 - `global`: 공통 설정, 에러 처리, 보안
 
 ## 공통 규칙
@@ -26,6 +28,8 @@ Swagger: http://localhost:8080/swagger-ui/index.html
 - 경로는 `/api`로 시작합니다.
 - 로그인한 사용자 id는 `@LoginUserId Long userId`로 받습니다.
 - 에러는 `ErrorCode`에 추가하고 `throw new ApiException(ErrorCode.XXX)`로 던집니다. 응답은 `{ "code", "message" }` 형식입니다.
+- 로그인한 사용자 엔티티가 필요하면 `UserService.getUser(userId)`를 씁니다.
+- 사용자에게 딸린 데이터를 만들면 `UserDataCleaner`를 구현해 `@Component`로 등록합니다. 회원 탈퇴 때 자동으로 호출됩니다. 예시는 `WorkTypeCleaner`입니다.
 
 ## 배포 환경변수
 
