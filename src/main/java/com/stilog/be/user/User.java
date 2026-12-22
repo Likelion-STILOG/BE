@@ -23,6 +23,19 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
+    @Column(unique = true, length = 64)
+    private String socialId;
+
+    public static User social(String socialId, String email, String name) {
+        User user = new User(email, "!", name, Instant.now());
+        user.socialId = socialId;
+        return user;
+    }
+
+    public boolean isSocial() {
+        return socialId != null;
+    }
+
     /** BCrypt 해시. 원문 비밀번호는 저장하지 않는다. */
     @Column(nullable = false, length = 100)
     private String password;
