@@ -1,7 +1,11 @@
 package com.stilog.be.checkpoint;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 
+@Schema(example = """
+        {"id":10,"kind":"QUICK","progress":"목차 작성","thought":null,"decision":null,"next":null,"memo":null,"createdAt":"2026-12-22T11:00:00Z"}
+        """)
 public record CheckpointResponse(
         Long id,
         CheckpointKind kind,

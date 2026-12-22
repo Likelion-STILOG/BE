@@ -1,10 +1,12 @@
 package com.stilog.be.checkpoint;
 
+import com.stilog.be.global.CreationKey;
 import com.stilog.be.global.error.ApiException;
 import com.stilog.be.global.error.ErrorCode;
 import com.stilog.be.global.page.PageResponse;
 import com.stilog.be.work.Work;
 import com.stilog.be.work.WorkService;
+import com.stilog.be.work.WorkRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
@@ -19,7 +21,10 @@ public class CheckpointService {
     private final CheckpointRepository checkpointRepository;
     private final WorkService workService;
 
-    public CheckpointService(CheckpointRepository checkpointRepository, WorkService workService) {
+    private final WorkRepository workRepository;
+
+    public CheckpointService(CheckpointRepository checkpointRepository, WorkService workService, WorkRepository workRepository) {
+        this.workRepository = workRepository;
         this.checkpointRepository = checkpointRepository;
         this.workService = workService;
     }
@@ -33,8 +38,18 @@ public class CheckpointService {
     }
 
     @Transactional
-    public CheckpointResponse create(Long userId, Long workId, CheckpointCreateRequest request) {
-        Work work = workService.getWork(userId, workId);
+    public CheckpointResponse create(Long userId, Long workId, String key, CheckpointCreateRequest request) {
+        CreationKey stamp = CreationKey.of(key, request);
+        // 부모 행을 먼저 잠가 동시에 도착한 재시도도 첫 저장이 끝난 뒤 조회한다.
+        Work work = workRepository.lockOwned(workId, userId)
+                .orElseThrow(() -> new ApiException(ErrorCode.WORK_NOT_FOUND));
+        if (stamp != null) {
+            var existing = checkpointRepository.findByWorkIdAndCreationKeyKeyHash(workId, stamp.keyHash());
+            if (existing.isPresent()) {
+                stamp.verify(existing.get().getCreationKey());
+                return CheckpointResponse.from(existing.get());
+            }
+        }
         String progress = blankToNull(request.progress());
         String thought = blankToNull(request.thought());
         String decision = blankToNull(request.decision());
@@ -43,8 +58,9 @@ public class CheckpointService {
         requireAny(progress, thought, decision, next, memo);
 
         Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
-        Checkpoint checkpoint = checkpointRepository.save(
-                new Checkpoint(work, request.kind(), progress, thought, decision, next, memo, now));
+        Checkpoint checkpoint = new Checkpoint(work, request.kind(), progress, thought, decision, next, memo, now);
+        checkpoint.setCreationKey(stamp);
+        checkpointRepository.save(checkpoint);
         work.recordCheckpoint(now);
         work.changeLatestContext(progress, next);
         return CheckpointResponse.from(checkpoint);

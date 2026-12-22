@@ -4,6 +4,8 @@ import org.springframework.http.HttpStatus;
 
 /** message는 프론트 화면에 그대로 표시되므로 사용자가 읽을 문장으로 쓴다. */
 public enum ErrorCode {
+    KEY_REUSED(HttpStatus.CONFLICT, "다른 요청에서 사용한 저장 키입니다."),
+    INVALID_WORK_TYPE(HttpStatus.BAD_REQUEST, "기본 유형이나 직접 등록한 유형을 선택해 주세요."),
     INVALID_INPUT(HttpStatus.BAD_REQUEST, "입력한 내용을 다시 확인해 주세요."),
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."),
     LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다."),

@@ -11,17 +11,31 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import com.stilog.be.global.CreationKey;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Table;
 import java.time.Instant;
 
 /** 비워 둔 항목은 null로 저장한다. */
 @Entity
-@Table(name = "checkpoints")
+@Table(name = "checkpoints", uniqueConstraints = @UniqueConstraint(columnNames = {"work_id", "request_key"}))
 public class Checkpoint {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Embedded
+    private CreationKey creationKey;
+
+    void setCreationKey(CreationKey creationKey) {
+        this.creationKey = creationKey;
+    }
+
+    CreationKey getCreationKey() {
+        return creationKey;
+    }
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "work_id", nullable = false)

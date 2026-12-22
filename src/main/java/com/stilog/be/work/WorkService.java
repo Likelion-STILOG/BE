@@ -4,6 +4,7 @@ import com.stilog.be.checkpoint.Checkpoint;
 import com.stilog.be.checkpoint.CheckpointRepository;
 import com.stilog.be.checkpoint.CheckpointResponse;
 import com.stilog.be.checkpoint.CheckpointSummary;
+import com.stilog.be.global.CreationKey;
 import com.stilog.be.global.error.ApiException;
 import com.stilog.be.global.error.ErrorCode;
 import com.stilog.be.global.page.PageResponse;
@@ -11,6 +12,8 @@ import com.stilog.be.link.Link;
 import com.stilog.be.link.LinkCategory;
 import com.stilog.be.link.LinkRepository;
 import com.stilog.be.user.UserService;
+import com.stilog.be.worktype.WorkTypeService;
+import com.stilog.be.user.User;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -30,8 +33,11 @@ public class WorkService {
     private final LinkRepository linkRepository;
     private final UserService userService;
 
+    private final WorkTypeService workTypeService;
+
     public WorkService(WorkRepository workRepository, CheckpointRepository checkpointRepository,
-                       LinkRepository linkRepository, UserService userService) {
+                       LinkRepository linkRepository, UserService userService, WorkTypeService workTypeService) {
+        this.workTypeService = workTypeService;
         this.workRepository = workRepository;
         this.checkpointRepository = checkpointRepository;
         this.linkRepository = linkRepository;
@@ -71,9 +77,22 @@ public class WorkService {
     }
 
     @Transactional
-    public WorkSummary create(Long userId, WorkCreateRequest request) {
-        Work work = workRepository.save(new Work(userService.getUser(userId), request.name().trim(),
-                request.type().trim(), request.goal().trim(), Instant.now().truncatedTo(ChronoUnit.MICROS)));
+    public WorkSummary create(Long userId, String key, WorkCreateRequest request) {
+        CreationKey stamp = CreationKey.of(key, request);
+        // 부모 행을 먼저 잠가 동시에 도착한 재시도도 첫 저장이 끝난 뒤 조회한다.
+        User user = stamp == null ? userService.getUser(userId) : userService.lockUser(userId);
+        if (stamp != null) {
+            var existing = workRepository.findByUserIdAndCreationKeyKeyHash(userId, stamp.keyHash());
+            if (existing.isPresent()) {
+                stamp.verify(existing.get().getCreationKey());
+                return WorkSummary.from(existing.get());
+            }
+        }
+        workTypeService.validateType(userId, request.type().trim());
+        Work work = new Work(user, request.name().trim(),
+                request.type().trim(), request.goal().trim(), Instant.now().truncatedTo(ChronoUnit.MICROS));
+        work.setCreationKey(stamp);
+        workRepository.save(work);
         if (request.links() != null) {
             linkRepository.saveAll(request.links().stream()
                     .map(link -> new Link(work, link.name().trim(), link.url(), LinkCategory.WORK))

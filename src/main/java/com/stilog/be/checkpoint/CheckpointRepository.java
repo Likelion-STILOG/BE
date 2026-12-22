@@ -10,6 +10,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface CheckpointRepository extends JpaRepository<Checkpoint, Long> {
 
+    Optional<Checkpoint> findByWorkIdAndCreationKeyKeyHash(Long workId, String keyHash);
+
     @Query(value = "select c from Checkpoint c where c.work.id = :workId order by c.id desc",
             countQuery = "select count(c) from Checkpoint c where c.work.id = :workId")
     Page<Checkpoint> findPageByWorkId(@Param("workId") Long workId, Pageable pageable);
