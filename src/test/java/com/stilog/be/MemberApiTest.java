@@ -73,11 +73,13 @@ class MemberApiTest {
 
     @Test
     void 커스텀_유형을_추가하고_삭제한다() throws Exception {
+        json(patch("/api/users/me"), token, "{\"nickname\":\"테스트\",\"job\":\"STUDENT\"}").andExpect(status().isOk());
         int id = JsonPath.<Integer>read(bodyOf(addType(token, "문서화").andExpect(status().isCreated())), "$.id");
         addType(token, "문서화").andExpect(status().isConflict());
         addType(token, "문서 작성").andExpect(status().isConflict());
 
         String other = signup("other@email.com");
+        json(patch("/api/users/me"), other, "{\"nickname\":\"테스트\",\"job\":\"STUDENT\"}").andExpect(status().isOk());
         send(delete("/api/work-types/" + id), other).andExpect(status().isNotFound());
         send(get("/api/work-types"), other).andExpect(jsonPath("$.length()").value(0));
 
@@ -112,6 +114,7 @@ class MemberApiTest {
 
     @Test
     void 탈퇴하면_데이터가_지워지고_같은_이메일로_다시_가입할_수_있다() throws Exception {
+        json(patch("/api/users/me"), token, "{\"nickname\":\"테스트\",\"job\":\"STUDENT\"}").andExpect(status().isOk());
         addType(token, "문서화");
         upload(PNG);
 
@@ -120,7 +123,7 @@ class MemberApiTest {
         send(get("/api/users/me"), token).andExpect(status().isUnauthorized());
         login("me@email.com").andExpect(status().isUnauthorized());
         String newToken = signup("me@email.com");
-        send(get("/api/work-types"), newToken).andExpect(jsonPath("$.length()").value(0));
+        send(get("/api/work-types"), newToken).andExpect(status().isForbidden());
     }
 
     private String signup(String email) throws Exception {
@@ -152,7 +155,7 @@ class MemberApiTest {
         return send(request.contentType(MediaType.APPLICATION_JSON).content(body), accessToken);
     }
 
-    private ResultActions send(MockHttpServletRequestBuilder request, String accessToken) throws Exception {
+    private ResultActions send(org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder<?> request, String accessToken) throws Exception {
         clear();
         if (accessToken != null) {
             request.header("Authorization", "Bearer " + accessToken);
@@ -172,5 +175,16 @@ class MemberApiTest {
 
     private static String bodyOf(ResultActions result) throws Exception {
         return result.andReturn().getResponse().getContentAsString();
+    }
+
+    @Test
+    void 프로필과_사진을_함께_저장한다() throws Exception {
+        var profile = new org.springframework.mock.web.MockMultipartFile("profile", "", "application/json",
+                "{\"nickname\":\"수빈\",\"job\":\"STUDENT\"}".getBytes());
+        var request = org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .multipart(org.springframework.http.HttpMethod.PATCH, "/api/users/me/profile")
+                .file(profile).file("file", PNG);
+        send(request, token).andExpect(status().isOk()).andExpect(jsonPath("$.avatarUrl").isNotEmpty())
+                .andExpect(jsonPath("$.nickname").value("수빈"));
     }
 }

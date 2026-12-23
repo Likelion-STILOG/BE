@@ -20,6 +20,10 @@ public interface CheckpointRepository extends JpaRepository<Checkpoint, Long> {
     Optional<Checkpoint> findByIdAndUserId(@Param("id") Long id, @Param("userId") Long userId);
 
     @Modifying
+    @Query("delete from Checkpoint e where e.work.id = :workId")
+    void deleteByWorkId(Long workId);
+
+    @Modifying
     @Query("delete from Checkpoint c where c.work.id in (select w.id from Work w where w.user.id = :userId)")
     void deleteByUserId(@Param("userId") Long userId);
 }

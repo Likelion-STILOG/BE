@@ -40,6 +40,8 @@ public class RefreshToken {
         this.expiresAt = expiresAt;
     }
 
+    public Long getId() { return id; }
+
     public User getUser() {
         return user;
     }

@@ -11,6 +11,7 @@ public record WorkDetail(
         String name,
         String type,
         String goal,
+        WorkStatus status,
         Instant createdAt,
         CheckpointResponse recentCheckpoint,
         List<CheckpointSummary> previousCheckpoints

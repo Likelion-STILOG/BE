@@ -29,6 +29,15 @@ public class AvatarController {
         this.avatarService = avatarService;
     }
 
+    @Operation(summary = "프로필과 사진 함께 저장", description = "profile은 JSON, file은 선택입니다. 취소할 때는 호출하지 않습니다.")
+    @org.springframework.web.bind.annotation.PatchMapping(value = "/api/users/me/profile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public com.stilog.be.user.UserResponse save(@LoginUserId Long userId,
+            @jakarta.validation.Valid @RequestPart("profile") com.stilog.be.user.ProfileUpdateRequest profile,
+            @RequestPart(value = "file", required = false) MultipartFile file,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "false") boolean removeAvatar) throws IOException {
+        return avatarService.saveProfile(userId, profile, file == null ? null : file.getBytes(), removeAvatar);
+    }
+
     @Operation(summary = "프로필 사진 변경", description = "JPG 또는 PNG, 최대 5MB. form-data의 file 필드로 보내 주세요.")
     @PutMapping(value = "/api/users/me/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public AvatarResponse change(@LoginUserId Long userId, @RequestPart("file") MultipartFile file)

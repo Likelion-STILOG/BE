@@ -121,9 +121,9 @@ public class AuthService {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         String refreshToken = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        refreshTokenRepository.save(new RefreshToken(user, hash(refreshToken),
+        RefreshToken session = refreshTokenRepository.save(new RefreshToken(user, hash(refreshToken),
                 Instant.now().plus(refreshTokenLifetime)));
-        return new TokenResponse(jwtProvider.createAccessToken(user.getId()), refreshToken, user.isOnboarded());
+        return new TokenResponse(jwtProvider.createAccessToken(user.getId(), session.getId()), refreshToken, user.isOnboarded());
     }
 
     private static String normalize(String email) {

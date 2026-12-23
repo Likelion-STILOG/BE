@@ -340,7 +340,9 @@ class WorkApiTest {
         String body = json(post("/api/auth/signup"), null, """
                 {"name":"김스틸","email":"%s","password":"stilog123!","consents":{"terms":true,"privacy":true}}
                 """.formatted(email)).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        return JsonPath.<String>read(body, "$.accessToken");
+        String access = JsonPath.read(body, "$.accessToken");
+        json(patch("/api/users/me"), access, "{\"nickname\":\"테스트\",\"job\":\"STUDENT\"}").andExpect(status().isOk());
+        return access;
     }
 
     private int createWork(String name) throws Exception {
@@ -362,7 +364,7 @@ class WorkApiTest {
     }
 
     /** 테스트 전체가 한 트랜잭션이라, 요청마다 DB에서 새로 읽도록 캐시를 비운다. */
-    private ResultActions send(MockHttpServletRequestBuilder request, String accessToken) throws Exception {
+    private ResultActions send(org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder<?> request, String accessToken) throws Exception {
         entityManager.flush();
         entityManager.clear();
         if (accessToken != null) {
@@ -373,5 +375,58 @@ class WorkApiTest {
 
     private static int idOf(ResultActions result) throws Exception {
         return JsonPath.<Integer>read(result.andReturn().getResponse().getContentAsString(), "$.id");
+    }
+
+    @Test
+    void 작업_수정과_상태_변경은_같은_이름을_허용하고_본인만_가능하다() throws Exception {
+        int id = createWork("이전");
+        createWork("새 이름");
+        String url = "/api/works/" + id;
+        String other = signup("other@email.com");
+        String body = """
+                {"name":"새 이름","type":"과제","goal":"완성","status":"COMPLETED"}
+                """;
+        json(patch(url), other, body).andExpect(status().isNotFound());
+        send(delete(url), other).andExpect(status().isNotFound());
+        json(patch(url), token, body).andExpect(status().isOk()).andExpect(jsonPath("$.goal").value("완성"));
+        send(get(url), token).andExpect(jsonPath("$.status").value("COMPLETED"));
+        json(patch(url), token, "{\"status\":\"ARCHIVED\"}").andExpect(jsonPath("$.name").value("새 이름"));
+        send(get("/api/works/recent"), token).andExpect(jsonPath("$[1].status").value("ARCHIVED"));
+        json(patch(url), token, "{\"goal\":\" \"}").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void 작업_삭제시_자료와_기록만_삭제하고_커스텀_유형은_유지한다() throws Exception {
+        addType(token, "번역");
+        int id = createWork("책");
+        String url = "/api/works/" + id;
+        json(patch(url), token, "{\"type\":\"번역\"}").andExpect(status().isOk());
+        int cp = idOf(checkpoint(id, "QUICK", "원고", null));
+        int link = idOf(json(post(url + "/links"), token, LINK.formatted("https://example.org")));
+        send(get(url + "/links"), token).andExpect(jsonPath("$[0].id").value(link));
+        int file = idOf(uploadFile(url, "%PDF-1.7").andExpect(status().isCreated()));
+        send(get(url + "/files"), token).andExpect(jsonPath("$[0].id").value(file));
+        send(delete(url), token).andExpect(status().isNoContent());
+        send(get("/api/checkpoints/" + cp), token).andExpect(status().isNotFound());
+        send(delete("/api/links/" + link), token).andExpect(status().isNotFound());
+        send(get("/api/files/" + file), token).andExpect(status().isNotFound());
+        send(get("/api/work-types"), token).andExpect(jsonPath("$[0].workCount").value(0));
+    }
+
+    private ResultActions uploadFile(String url, String data) throws Exception {
+        return send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(url + "/files")
+                .file(new org.springframework.mock.web.MockMultipartFile("file", "test.pdf", "application/pdf", data.getBytes())), token);
+    }
+
+    @Test
+    void 첨부_파일은_소유자만_조회_삭제한다() throws Exception {
+        String url = "/api/works/" + createWork("자료");
+        uploadFile(url, "invalid").andExpect(status().isBadRequest());
+        String path = "/api/files/" + idOf(uploadFile(url, "%PDF-1.7"));
+        String other = signup("other@email.com");
+        send(get(path), other).andExpect(status().isNotFound());
+        send(delete(path), other).andExpect(status().isNotFound());
+        send(get(path), token).andExpect(status().isOk());
+        send(delete(path), token).andExpect(status().isNoContent());
     }
 }

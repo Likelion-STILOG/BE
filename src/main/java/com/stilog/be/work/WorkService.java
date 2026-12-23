@@ -28,6 +28,7 @@ public class WorkService {
     /** 상세 화면에는 최근 체크포인트 1개와 이전 기록 2개를 보여준다. */
     private static final int DETAIL_CHECKPOINTS = 3;
 
+    private final AttachmentRepository attachments;
     private final WorkRepository workRepository;
     private final CheckpointRepository checkpointRepository;
     private final LinkRepository linkRepository;
@@ -36,8 +37,10 @@ public class WorkService {
     private final WorkTypeService workTypeService;
 
     public WorkService(WorkRepository workRepository, CheckpointRepository checkpointRepository,
-                       LinkRepository linkRepository, UserService userService, WorkTypeService workTypeService) {
+                       LinkRepository linkRepository, UserService userService, WorkTypeService workTypeService,
+                       AttachmentRepository attachments) {
         this.workTypeService = workTypeService;
+        this.attachments = attachments;
         this.workRepository = workRepository;
         this.checkpointRepository = checkpointRepository;
         this.linkRepository = linkRepository;
@@ -72,8 +75,33 @@ public class WorkService {
                 .getContent();
         CheckpointResponse recent = latest.isEmpty() ? null : CheckpointResponse.from(latest.get(0));
         List<CheckpointSummary> previous = latest.stream().skip(1).map(CheckpointSummary::from).toList();
-        return new WorkDetail(work.getId(), work.getName(), work.getType(), work.getGoal(),
+        return new WorkDetail(work.getId(), work.getName(), work.getType(), work.getGoal(), work.getStatus(),
                 work.getCreatedAt(), recent, previous);
+    }
+
+    @Transactional
+    public WorkSummary update(Long userId, Long workId, WorkUpdateRequest request) {
+        if (request.invalid()) throw new ApiException(ErrorCode.INVALID_INPUT);
+        userService.lockUser(userId);
+        Work work = lockOwned(userId, workId);
+        if (request.type() != null) workTypeService.validateType(userId, request.type().trim());
+        work.update(request);
+        return WorkSummary.from(work);
+    }
+
+    public Work lockOwned(Long userId, Long workId) {
+        return workRepository.lockOwned(workId, userId)
+                .orElseThrow(() -> new ApiException(ErrorCode.WORK_NOT_FOUND));
+    }
+
+    @Transactional
+    public void delete(Long userId, Long workId) {
+        userService.lockUser(userId);
+        Work work = lockOwned(userId, workId);
+        checkpointRepository.deleteByWorkId(workId);
+        linkRepository.deleteByWorkId(workId);
+        attachments.deleteByWorkId(workId);
+        workRepository.delete(work);
     }
 
     @Transactional

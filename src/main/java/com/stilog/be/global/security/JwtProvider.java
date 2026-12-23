@@ -23,10 +23,11 @@ public class JwtProvider {
         this.accessTokenLifetime = Duration.ofMinutes(accessTokenMinutes);
     }
 
-    public String createAccessToken(Long userId) {
+    public String createAccessToken(Long userId, Long sessionId) {
         Instant now = Instant.now();
         return Jwts.builder()
                 .subject(userId.toString())
+                .claim("sid", sessionId)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(accessTokenLifetime)))
                 .signWith(key)
@@ -34,13 +35,11 @@ public class JwtProvider {
     }
 
     /** 위조됐거나 만료된 토큰이면 JwtException이 발생한다. */
-    public Long getUserId(String accessToken) {
-        String subject = Jwts.parser()
+    public io.jsonwebtoken.Claims claims(String accessToken) {
+        return Jwts.parser()
                 .verifyWith(key)
                 .build()
                 .parseSignedClaims(accessToken)
-                .getPayload()
-                .getSubject();
-        return Long.valueOf(subject);
+                .getPayload();
     }
 }

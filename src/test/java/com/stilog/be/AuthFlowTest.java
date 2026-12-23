@@ -133,4 +133,18 @@ class AuthFlowTest {
     private static String refreshTokenOf(ResultActions result) throws Exception {
         return JsonPath.read(result.andReturn().getResponse().getContentAsString(), "$.refreshToken");
     }
+
+    @Test
+    void 로그아웃한_기기의_세션만_종료한다() throws Exception {
+        String a = signup("devices@email.com", PASSWORD, true).andReturn().getResponse().getContentAsString();
+        String b = login("devices@email.com", PASSWORD).andReturn().getResponse().getContentAsString();
+        String first = "Bearer " + JsonPath.read(a, "$.accessToken");
+        String second = "Bearer " + JsonPath.read(b, "$.accessToken");
+        mvc.perform(get("/api/works").header("Authorization", first)).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ONBOARDING_REQUIRED"));
+        sendToken("/api/auth/logout", JsonPath.read(a, "$.refreshToken")).andExpect(status().isNoContent());
+        mvc.perform(get("/api/users/me").header("Authorization", first)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/users/me").header("Authorization", second)).andExpect(status().isOk());
+        sendToken("/api/auth/refresh", JsonPath.read(b, "$.refreshToken")).andExpect(status().isOk());
+    }
 }
