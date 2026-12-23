@@ -1,0 +1,2096 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "STILOG API",
+    "version": "922b0d2"
+  },
+  "servers": [
+    {
+      "url": "https://be-production-504d09fd.up.railway.app",
+      "description": "Generated server url"
+    }
+  ],
+  "security": [
+    {
+      "accessToken": []
+    }
+  ],
+  "paths": {
+    "/api/users/me/avatar": {
+      "put": {
+        "tags": [
+          "프로필 사진"
+        ],
+        "summary": "프로필 사진 변경",
+        "description": "JPG 또는 PNG, 최대 5MB. form-data의 file 필드로 보내 주세요.",
+        "operationId": "change",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvatarResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "프로필 사진"
+        ],
+        "summary": "기본 이미지로 변경",
+        "operationId": "remove",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/works": {
+      "get": {
+        "tags": [
+          "작업"
+        ],
+        "summary": "작업 목록",
+        "description": "등록하거나 체크포인트를 남긴 최신순입니다. page는 1부터, size는 기본 10개입니다.",
+        "operationId": "getWorks",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseWorkSummary"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "작업"
+        ],
+        "summary": "작업 등록",
+        "description": "기본 유형이나 내 커스텀 유형만 가능합니다. links는 선택이며 작업 분류로 저장됩니다. 동일 키와 본문은 기존 리소스를 반환합니다(201). 본문이 다르면 409입니다.",
+        "operationId": "create",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "새 저장마다 고유 키(영문, 숫자, . _ : - 조합 1~128자)를 만들고 재시도에는 같은 키를 사용합니다. 생략하면 중복 방지 없음.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "save-123"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/works/{workId}/links": {
+      "get": {
+        "tags": [
+          "링크"
+        ],
+        "summary": "링크 목록",
+        "description": "category는 WORK(작업) 또는 REFERENCE(자료)입니다.",
+        "operationId": "getAll",
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LinkResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "링크"
+        ],
+        "summary": "링크 추가",
+        "operationId": "create_1",
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/works/{workId}/files": {
+      "get": {
+        "tags": [
+          "attachment-controller"
+        ],
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AttachmentInfo"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "파일 목록"
+      },
+      "post": {
+        "tags": [
+          "attachment-controller"
+        ],
+        "operationId": "upload",
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentInfo"
+                }
+              }
+            }
+          }
+        },
+        "summary": "파일 등록"
+      }
+    },
+    "/api/works/{workId}/checkpoints": {
+      "get": {
+        "tags": [
+          "체크포인트"
+        ],
+        "summary": "체크포인트 기록 목록",
+        "description": "최신순입니다. page는 1부터, size는 기본 10개입니다.",
+        "operationId": "getHistory",
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseCheckpointSummary"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "체크포인트"
+        ],
+        "summary": "체크포인트 저장",
+        "description": "모든 항목 중 하나 이상 입력해 주세요. 동일 키와 본문은 기존 리소스를 반환합니다(201). 본문이 다르면 409입니다.",
+        "operationId": "create_2",
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "새 저장마다 고유 키(영문, 숫자, . _ : - 조합 1~128자)를 만들고 재시도에는 같은 키를 사용합니다. 생략하면 중복 방지 없음.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "save-123"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckpointCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckpointResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/work-types": {
+      "get": {
+        "tags": [
+          "커스텀 작업 유형"
+        ],
+        "summary": "내 커스텀 유형 목록",
+        "description": "기본 유형은 제외합니다. workCount가 0인 유형만 삭제할 수 있습니다.",
+        "operationId": "getAll_1",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkTypeResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "커스텀 작업 유형"
+        ],
+        "summary": "커스텀 유형 추가",
+        "operationId": "create_3",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkTypeCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkTypeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/work-types/batch-delete": {
+      "post": {
+        "tags": [
+          "커스텀 작업 유형"
+        ],
+        "summary": "선택한 커스텀 유형 일괄 삭제",
+        "description": "삭제 모드에서 저장할 때 한 번 호출합니다. 타인 또는 없는 유형은 404, 사용 중이면 409이며 전체가 유지됩니다.",
+        "operationId": "deleteSelected",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkTypeDeleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/auth/social/{provider}/start": {
+      "post": {
+        "tags": [
+          "소셜 로그인"
+        ],
+        "operationId": "start",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "KAKAO",
+                "NAVER"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Start"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "summary": "소셜 인증 시작"
+      }
+    },
+    "/api/auth/social/{provider}/callback": {
+      "post": {
+        "tags": [
+          "소셜 로그인"
+        ],
+        "operationId": "callback",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "KAKAO",
+                "NAVER"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Callback"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "summary": "인증 결과 교환"
+      }
+    },
+    "/api/auth/social/signup": {
+      "post": {
+        "tags": [
+          "소셜 로그인"
+        ],
+        "operationId": "signup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Registration"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "summary": "소셜 회원가입"
+      }
+    },
+    "/api/auth/signup": {
+      "post": {
+        "tags": [
+          "인증"
+        ],
+        "summary": "회원가입",
+        "description": "가입하면 바로 로그인된 토큰을 돌려줍니다.",
+        "operationId": "signup_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/auth/refresh": {
+      "post": {
+        "tags": [
+          "인증"
+        ],
+        "summary": "토큰 재발급",
+        "description": "리프레시 토큰도 새로 바뀌므로 응답의 두 토큰을 모두 다시 저장해 주세요.",
+        "operationId": "refresh",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "인증"
+        ],
+        "summary": "로그아웃",
+        "description": "호출한 뒤 프론트에 저장한 토큰도 지워 주세요.",
+        "operationId": "logout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "인증"
+        ],
+        "summary": "로그인",
+        "description": "onboarded가 false면 온보딩 화면으로 보내 주세요.",
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/auth/check-email": {
+      "post": {
+        "tags": [
+          "인증"
+        ],
+        "summary": "이메일 중복 검사",
+        "description": "available이 true면 가입할 수 있는 이메일입니다.",
+        "operationId": "checkEmail",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailCheckResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/works/{workId}": {
+      "get": {
+        "tags": [
+          "작업"
+        ],
+        "summary": "작업 상세",
+        "description": "최근 체크포인트 1개와 그 이전 기록 2개를 함께 돌려줍니다.",
+        "operationId": "getDetail",
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "작업"
+        ],
+        "summary": "작업과 연결된 기록, 링크, 파일 삭제",
+        "description": "커스텀 유형은 유지합니다.",
+        "operationId": "delete",
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "작업"
+        ],
+        "summary": "작업 수정 및 상태 변경",
+        "description": "변경할 필드만 전송합니다. 링크는 별도 API로 관리합니다.",
+        "operationId": "update",
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/me": {
+      "get": {
+        "tags": [
+          "회원"
+        ],
+        "summary": "내 프로필 조회",
+        "operationId": "getMe",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "회원"
+        ],
+        "summary": "회원 탈퇴",
+        "description": "모든 데이터가 삭제되며 복구할 수 없습니다.",
+        "operationId": "withdraw",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "회원"
+        ],
+        "summary": "프로필 저장",
+        "description": "온보딩과 프로필 수정에서 사용합니다. 사진은 별도 API로 올려 주세요.",
+        "operationId": "updateProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/me/profile": {
+      "patch": {
+        "tags": [
+          "프로필 사진"
+        ],
+        "summary": "프로필과 사진 함께 저장",
+        "description": "profile은 JSON, file은 선택입니다. 취소할 때는 호출하지 않습니다.",
+        "operationId": "save",
+        "parameters": [
+          {
+            "name": "removeAvatar",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "profile": {
+                    "$ref": "#/components/schemas/ProfileUpdateRequest"
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "profile"
+                ]
+              },
+              "encoding": {
+                "profile": {
+                  "contentType": "application/json"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/links/{linkId}": {
+      "delete": {
+        "tags": [
+          "링크"
+        ],
+        "summary": "링크 삭제",
+        "operationId": "delete_1",
+        "parameters": [
+          {
+            "name": "linkId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "링크"
+        ],
+        "summary": "링크 수정",
+        "description": "세 항목을 모두 보내 주세요.",
+        "operationId": "update_1",
+        "parameters": [
+          {
+            "name": "linkId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/checkpoints/{checkpointId}": {
+      "get": {
+        "tags": [
+          "체크포인트"
+        ],
+        "summary": "체크포인트 상세",
+        "description": "기록하지 않은 항목은 null입니다.",
+        "operationId": "get",
+        "parameters": [
+          {
+            "name": "checkpointId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckpointResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "체크포인트"
+        ],
+        "summary": "비워 둔 항목 작성",
+        "description": "채울 항목만 보내 주세요. 나머지는 그대로 유지됩니다.",
+        "operationId": "update_2",
+        "parameters": [
+          {
+            "name": "checkpointId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckpointUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckpointResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/works/recent": {
+      "get": {
+        "tags": [
+          "작업"
+        ],
+        "summary": "홈 화면의 최근 작업",
+        "description": "최대 3개입니다.",
+        "operationId": "getRecentWorks",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/work-types/defaults": {
+      "get": {
+        "tags": [
+          "커스텀 작업 유형"
+        ],
+        "summary": "직군별 기본 유형 목록",
+        "description": "내 직군이 맨 앞에 옵니다. 나머지는 '작업 더보기'에 사용합니다.",
+        "operationId": "getDefaults",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DefaultWorkTypeGroup"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/files/{id}": {
+      "get": {
+        "tags": [
+          "attachment-controller"
+        ],
+        "operationId": "download",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "summary": "파일 다운로드"
+      },
+      "delete": {
+        "tags": [
+          "attachment-controller"
+        ],
+        "operationId": "delete_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "파일 삭제"
+      }
+    },
+    "/api/avatars/{id}": {
+      "get": {
+        "tags": [
+          "프로필 사진"
+        ],
+        "summary": "프로필 사진 보기",
+        "description": "avatarUrl이 가리키는 주소입니다. img 태그의 src에 그대로 넣으면 됩니다.",
+        "operationId": "get_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/auth/social/providers": {
+      "get": {
+        "tags": [
+          "소셜 로그인"
+        ],
+        "operationId": "providers",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "KAKAO",
+                      "NAVER"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "summary": "설정된 제공자"
+      }
+    },
+    "/api/work-types/{id}": {
+      "delete": {
+        "tags": [
+          "커스텀 작업 유형"
+        ],
+        "summary": "커스텀 유형 삭제",
+        "description": "이 유형을 쓰는 작업이 있으면 409를 돌려줍니다.",
+        "operationId": "delete_3",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AvatarResponse": {
+        "type": "object",
+        "properties": {
+          "avatarUrl": {
+            "type": "string"
+          }
+        }
+      },
+      "WorkCreateRequest": {
+        "type": "object",
+        "example": {
+          "name": "발표 준비",
+          "type": "과제",
+          "goal": "초안 완성"
+        },
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "type": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 0
+          },
+          "goal": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkLink"
+            },
+            "maxItems": 20,
+            "minItems": 0
+          }
+        },
+        "required": [
+          "goal",
+          "name",
+          "type"
+        ]
+      },
+      "WorkLink": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "WorkSummary": {
+        "type": "object",
+        "example": {
+          "id": 1,
+          "name": "발표 준비",
+          "type": "과제",
+          "goal": "초안 완성",
+          "status": "IN_PROGRESS",
+          "lastCheckpointAt": null,
+          "lastProgress": null,
+          "next": null
+        },
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "goal": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "IN_PROGRESS",
+              "COMPLETED",
+              "ARCHIVED"
+            ]
+          },
+          "lastCheckpointAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastProgress": {
+            "type": "string"
+          },
+          "next": {
+            "type": "string"
+          }
+        }
+      },
+      "LinkRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "url": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "WORK",
+              "REFERENCE"
+            ]
+          }
+        },
+        "required": [
+          "category",
+          "name"
+        ]
+      },
+      "LinkResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "WORK",
+              "REFERENCE"
+            ]
+          }
+        }
+      },
+      "AttachmentInfo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "mediaType": {
+            "type": "string"
+          },
+          "byteCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CheckpointCreateRequest": {
+        "type": "object",
+        "example": {
+          "kind": "QUICK",
+          "progress": "목차 작성"
+        },
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "QUICK",
+              "STANDARD",
+              "DETAILED"
+            ]
+          },
+          "progress": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          },
+          "thought": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          },
+          "decision": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          },
+          "next": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          },
+          "memo": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "CheckpointResponse": {
+        "type": "object",
+        "example": {
+          "id": 10,
+          "kind": "QUICK",
+          "progress": "목차 작성",
+          "thought": null,
+          "decision": null,
+          "next": null,
+          "memo": null,
+          "createdAt": "2026-12-22T11:00:00Z"
+        },
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "QUICK",
+              "STANDARD",
+              "DETAILED"
+            ]
+          },
+          "progress": {
+            "type": "string"
+          },
+          "thought": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "next": {
+            "type": "string"
+          },
+          "memo": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "WorkTypeCreateRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "WorkTypeResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "workCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "WorkTypeDeleteRequest": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "example": [
+              2,
+              5
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "ids"
+        ]
+      },
+      "Start": {
+        "type": "object",
+        "properties": {
+          "authorizationUrl": {
+            "type": "string"
+          },
+          "verifier": {
+            "type": "string"
+          }
+        }
+      },
+      "Callback": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 0
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 43,
+            "minLength": 0
+          },
+          "verifier": {
+            "type": "string",
+            "maxLength": 43,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "code",
+          "state",
+          "verifier"
+        ]
+      },
+      "Result": {
+        "type": "object",
+        "properties": {
+          "signupRequired": {
+            "type": "boolean"
+          },
+          "tokens": {
+            "$ref": "#/components/schemas/TokenResponse"
+          },
+          "signupToken": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "TokenResponse": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "onboarded": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Consents": {
+        "type": "object",
+        "properties": {
+          "terms": {
+            "type": "boolean"
+          },
+          "privacy": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "privacy",
+          "terms"
+        ]
+      },
+      "Registration": {
+        "type": "object",
+        "properties": {
+          "signupToken": {
+            "type": "string",
+            "maxLength": 43,
+            "minLength": 0
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 0
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "consents": {
+            "$ref": "#/components/schemas/Consents"
+          }
+        },
+        "required": [
+          "consents",
+          "email",
+          "name",
+          "signupToken"
+        ]
+      },
+      "SignupRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 0
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "password": {
+            "type": "string",
+            "pattern": "^(?=.*[A-Za-z])(?=.*[0-9])(?=.*[^A-Za-z0-9])[!-~]{8,64}$"
+          },
+          "consents": {
+            "$ref": "#/components/schemas/Consents"
+          }
+        },
+        "required": [
+          "consents",
+          "email",
+          "name",
+          "password"
+        ]
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "minLength": 1
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "EmailCheckRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "EmailCheckResponse": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WorkUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "type": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 0
+          },
+          "goal": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "IN_PROGRESS",
+              "COMPLETED",
+              "ARCHIVED"
+            ]
+          }
+        }
+      },
+      "ProfileUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "nickname": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 0
+          },
+          "job": {
+            "type": "string",
+            "enum": [
+              "STUDENT",
+              "DEVELOPER",
+              "DESIGNER",
+              "MARKETER",
+              "EDUCATOR",
+              "ETC"
+            ]
+          }
+        },
+        "required": [
+          "job",
+          "nickname"
+        ]
+      },
+      "UserResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "nickname": {
+            "type": "string"
+          },
+          "job": {
+            "type": "string",
+            "enum": [
+              "STUDENT",
+              "DEVELOPER",
+              "DESIGNER",
+              "MARKETER",
+              "EDUCATOR",
+              "ETC"
+            ]
+          },
+          "avatarUrl": {
+            "type": "string"
+          },
+          "onboarded": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CheckpointUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "progress": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          },
+          "thought": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          },
+          "decision": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          },
+          "next": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          },
+          "memo": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          }
+        }
+      },
+      "PageResponseWorkSummary": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkSummary"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CheckpointSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "QUICK",
+              "STANDARD",
+              "DETAILED"
+            ]
+          },
+          "progress": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "WorkDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "goal": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "IN_PROGRESS",
+              "COMPLETED",
+              "ARCHIVED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recentCheckpoint": {
+            "$ref": "#/components/schemas/CheckpointResponse"
+          },
+          "previousCheckpoints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CheckpointSummary"
+            }
+          }
+        }
+      },
+      "PageResponseCheckpointSummary": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CheckpointSummary"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "DefaultWorkTypeGroup": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "type": "string",
+            "enum": [
+              "STUDENT",
+              "DEVELOPER",
+              "DESIGNER",
+              "MARKETER",
+              "EDUCATOR",
+              "ETC"
+            ]
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "accessToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}
