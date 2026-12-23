@@ -64,6 +64,20 @@ public class Work {
     @Column(length = 2000)
     private String nextAction;
 
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    private WorkStatus status = WorkStatus.IN_PROGRESS;
+
+    public WorkStatus getStatus() {
+        return status == null ? WorkStatus.IN_PROGRESS : status;
+    }
+
+    void update(WorkUpdateRequest request) {
+        if (request.name() != null) name = request.name().trim();
+        if (request.type() != null) type = request.type().trim();
+        if (request.goal() != null) goal = request.goal().trim();
+        if (request.status() != null) status = request.status();
+    }
+
     protected Work() {
     }
 

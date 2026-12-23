@@ -22,6 +22,8 @@ public enum ErrorCode {
     CHECKPOINT_NOT_FOUND(HttpStatus.NOT_FOUND, "체크포인트를 찾을 수 없습니다."),
     CHECKPOINT_EMPTY(HttpStatus.BAD_REQUEST, "내용을 하나 이상 입력해 주세요."),
     LINK_NOT_FOUND(HttpStatus.NOT_FOUND, "링크를 찾을 수 없습니다."),
+    INVALID_ATTACHMENT(HttpStatus.BAD_REQUEST, "5MB 이하의 JPG, PNG 또는 PDF를 선택해 주세요."),
+    FILE_NOT_FOUND(HttpStatus.NOT_FOUND, "자료를 찾을 수 없습니다."),
     INVALID_IMAGE(HttpStatus.BAD_REQUEST, "JPG 또는 PNG 이미지를 선택해 주세요."),
     IMAGE_TOO_LARGE(HttpStatus.valueOf(413), "이미지는 5MB 이하여야 합니다."),
     AVATAR_NOT_FOUND(HttpStatus.NOT_FOUND, "이미지를 찾을 수 없습니다."),

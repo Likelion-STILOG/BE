@@ -49,6 +49,20 @@ public class WorkController {
         return workService.getDetail(userId, workId);
     }
 
+    @Operation(summary = "작업 수정 및 상태 변경", description = "변경할 필드만 전송합니다. 링크는 별도 API로 관리합니다.")
+    @org.springframework.web.bind.annotation.PatchMapping("/{workId}")
+    public WorkSummary update(@LoginUserId Long userId, @PathVariable Long workId,
+                              @Valid @RequestBody WorkUpdateRequest request) {
+        return workService.update(userId, workId, request);
+    }
+
+    @Operation(summary = "작업과 연결된 기록, 링크, 파일 삭제", description = "커스텀 유형은 유지합니다.")
+    @org.springframework.web.bind.annotation.DeleteMapping("/{workId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@LoginUserId Long userId, @PathVariable Long workId) {
+        workService.delete(userId, workId);
+    }
+
     @Operation(summary = "작업 등록", description = "기본 유형이나 내 커스텀 유형만 가능합니다. links는 선택이며 작업 분류로 저장됩니다. 동일 키와 본문은 기존 리소스를 반환합니다(201). 본문이 다르면 409입니다.")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

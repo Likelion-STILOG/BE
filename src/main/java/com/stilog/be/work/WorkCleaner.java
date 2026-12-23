@@ -11,17 +11,20 @@ public class WorkCleaner implements UserDataCleaner {
 
     private final LinkRepository linkRepository;
     private final CheckpointRepository checkpointRepository;
+    private final AttachmentRepository attachments;
     private final WorkRepository workRepository;
 
     public WorkCleaner(LinkRepository linkRepository, CheckpointRepository checkpointRepository,
-                       WorkRepository workRepository) {
+                       WorkRepository workRepository, AttachmentRepository attachments) {
         this.linkRepository = linkRepository;
         this.checkpointRepository = checkpointRepository;
+        this.attachments = attachments;
         this.workRepository = workRepository;
     }
 
     @Override
     public void deleteByUserId(Long userId) {
+        attachments.deleteByUserId(userId);
         linkRepository.deleteByUserId(userId);
         checkpointRepository.deleteByUserId(userId);
         workRepository.deleteByUserId(userId);

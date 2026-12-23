@@ -21,6 +21,16 @@ public class AvatarService {
     }
 
     @Transactional
+    public UserResponse saveProfile(Long userId, com.stilog.be.user.ProfileUpdateRequest profile,
+                                    byte[] file, boolean removeAvatar) {
+        if (removeAvatar && file != null) throw new ApiException(ErrorCode.INVALID_INPUT);
+        userService.lockUser(userId);
+        if (file != null) change(userId, file);
+        if (removeAvatar) remove(userId);
+        return userService.updateProfile(userId, profile);
+    }
+
+    @Transactional
     public AvatarResponse change(Long userId, byte[] data) {
         if (data.length > Avatar.MAX_BYTES) {
             throw new ApiException(ErrorCode.IMAGE_TOO_LARGE);
@@ -57,7 +67,7 @@ public class AvatarService {
         throw new ApiException(ErrorCode.INVALID_IMAGE);
     }
 
-    private static boolean startsWith(byte[] data, int... signature) {
+    public static boolean startsWith(byte[] data, int... signature) {
         if (data.length < signature.length) {
             return false;
         }

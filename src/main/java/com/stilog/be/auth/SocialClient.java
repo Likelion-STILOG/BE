@@ -4,9 +4,6 @@ import com.stilog.be.global.error.ApiException;
 import com.stilog.be.global.error.ErrorCode;
 import java.net.http.HttpClient;
 import java.time.Duration;
-import org.springframework.security.oauth2.jwt.JwtException;
-import org.springframework.security.oauth2.jwt.JwtValidators;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.core.env.Environment;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -21,14 +18,11 @@ import tools.jackson.databind.JsonNode;
 class SocialClient {
     record Profile(String identity, String name, String email) {}
 
-    private final NimbusJwtDecoder apple = NimbusJwtDecoder
-            .withJwkSetUri("https://appleid.apple.com/auth/keys").build();
     private final Environment env;
     private final RestClient http;
 
     SocialClient(Environment env) {
         this.env = env;
-        apple.setJwtValidator(JwtValidators.createDefaultWithIssuer("https://appleid.apple.com"));
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(4)).build());
         factory.setReadTimeout(Duration.ofSeconds(6));
@@ -70,17 +64,6 @@ class SocialClient {
         try {
             JsonNode token = http.post().uri(provider.token).contentType(MediaType.APPLICATION_FORM_URLENCODED)
                     .body(form).retrieve().body(JsonNode.class);
-            if (provider == SocialProvider.APPLE) {
-                String raw = field(token, "id_token");
-                if (raw == null) throw new ApiException(ErrorCode.SOCIAL_INVALID);
-                var jwt = apple.decode(raw);
-                if (jwt.getAudience() == null || !jwt.getAudience().contains(config(provider, "CLIENT_ID"))
-                        || jwt.getExpiresAt() == null || jwt.getSubject() == null || jwt.getSubject().isBlank()) {
-                    throw new ApiException(ErrorCode.SOCIAL_INVALID);
-                }
-                return new Profile(AuthService.hash("APPLE:" + jwt.getSubject()), null,
-                        Boolean.TRUE.equals(jwt.getClaimAsBoolean("email_verified")) ? jwt.getClaimAsString("email") : null);
-            }
             String access = field(token, "access_token");
             if (access == null) {
                 throw new ApiException(ErrorCode.SOCIAL_INVALID);
@@ -88,7 +71,7 @@ class SocialClient {
             JsonNode response = http.get().uri(provider.profile).headers(h -> h.setBearerAuth(access))
                     .retrieve().body(JsonNode.class);
             return parse(provider, response);
-        } catch (RestClientException | JwtException ex) {
+        } catch (RestClientException ex) {
             throw new ApiException(ErrorCode.SOCIAL_FAILED);
         }
     }

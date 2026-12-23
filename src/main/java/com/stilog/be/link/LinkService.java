@@ -29,7 +29,7 @@ public class LinkService {
 
     @Transactional
     public LinkResponse create(Long userId, Long workId, LinkRequest request) {
-        Work work = workService.getWork(userId, workId);
+        Work work = workService.lockOwned(userId, workId);
         return LinkResponse.from(linkRepository.save(
                 new Link(work, request.name().trim(), request.url(), request.category())));
     }

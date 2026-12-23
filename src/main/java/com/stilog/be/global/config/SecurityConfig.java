@@ -28,7 +28,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtProvider jwtProvider) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtProvider jwtProvider,
+                                                   com.stilog.be.auth.RefreshTokenRepository sessions) throws Exception {
         return http
                 // 쿠키가 아니라 Authorization 헤더로 인증하므로 CSRF 보호가 필요 없다.
                 .csrf(AbstractHttpConfigurer::disable)
@@ -43,9 +44,15 @@ public class SecurityConfig {
                         // <img> 태그는 토큰을 보낼 수 없어서 사진 조회는 로그인 없이 허용한다.
                         .requestMatchers(HttpMethod.GET, "/api/avatars/*").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        .anyRequest().authenticated())
-                .exceptionHandling(handling -> handling.authenticationEntryPoint(unauthorized()))
-                .addFilterBefore(new JwtAuthenticationFilter(jwtProvider), UsernamePasswordAuthenticationFilter.class)
+                        .requestMatchers("/api/users/me", "/api/users/me/avatar", "/api/users/me/profile").authenticated()
+                        .anyRequest().hasAuthority("ONBOARDED"))
+                .exceptionHandling(handling -> handling.authenticationEntryPoint(unauthorized())
+                        .accessDeniedHandler((request, response, ex) -> {
+                            response.setStatus(403);
+                            response.setContentType("application/json;charset=UTF-8");
+                            response.getWriter().write("{\"code\":\"ONBOARDING_REQUIRED\",\"message\":\"온보딩을 완료해 주세요.\"}");
+                        }))
+                .addFilterBefore(new JwtAuthenticationFilter(jwtProvider, sessions), UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
 
